@@ -19,7 +19,6 @@ Dibangun dengan frontend **Vue.js** dan backend **Flask**, menggunakan model **M
   <img alt="R2" src="https://img.shields.io/badge/R²_data_uji-0.859-f59e0b?style=flat-square">
 </p>
 
-![Tampilan aplikasi](screenshot.png)
 
 ---
 ## 🌟 Tentang Proyek
