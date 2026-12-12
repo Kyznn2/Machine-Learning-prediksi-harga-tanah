@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prediksi Harga Tanah</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f0e8; color: #213d35; }
+  header { background: #213d35; color: #fff; padding: 28px 16px; text-align: center; }
+  header h1 { margin: 0 0 6px; font-family: Georgia, serif; font-weight: 500; }
+  header p { margin: 0; color: #d8a86a; }
+  main { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+  .kartu { background: #fff; border-radius: 10px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px #0001; }
+  label { display: block; font-weight: 600; margin: 0 0 12px; }
+  select, input { display: block; width: 100%; margin-top: 6px; padding: 10px; font: inherit; border: 1px solid #bbc5bd; border-radius: 6px; }
+  button { width: 100%; padding: 12px; font: inherit; font-weight: 600; border: 0; border-radius: 6px; background: #b56d4c; color: #fff; cursor: pointer; }
+  .hasil { display: flex; flex-wrap: wrap; gap: 24px; }
+  .hasil strong { display: block; font-size: 1.7rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 7px; text-align: right; border-bottom: 1px solid #e3e8df; }
+  th:first-child, td:first-child { text-align: left; }
+  .catatan { color: #8a5a10; }
+  .error { color: #b00020; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Prediksi Harga Tanah per m²</h1>
+    <p>Multiple Linear Regression · 30 wilayah · data 2015–2025</p>
+  </header>
+  <main>
+    <form class="kartu" @submit.prevent="hitung">
+      <label>Wilayah
+        <select v-model="form.wilayah" required>
+          <option v-for="w in wilayah" :key="w" :value="w">{{ w }}</option>
+        </select>
+      </label>
+      <label>Tahun <input type="number" v-model.number="form.tahun" min="2015" max="2030" required></label>
+      <label>Luas tanah (m²) <input type="number" v-model.number="form.luas" min="1" max="1000000" required></label>
+      <button :disabled="memuat">{{ memuat ? 'Menghitung…' : 'Prediksi Harga' }}</button>
+      <p class="error" v-if="error">{{ error }}</p>
+    </form>
+
+    <template v-if="hasil">
+      <section class="kartu">
+        <p>{{ hasil.wilayah }}, tahun {{ hasil.tahun }}</p>
+        <div class="hasil">
+          <div>Estimasi per m²<strong>{{ rupiah(hasil.harga_m2) }}</strong></div>
+          <div>Estimasi total ({{ hasil.luas }} m²)<strong>{{ rupiah(hasil.total) }}</strong></div>
+        </div>
+        <p class="catatan" v-if="hasil.tahun > 2025">Tahun di luar periode dataset, anggap sebagai perkiraan kasar.</p>
+        <p class="catatan">Referensi awal, bukan penilaian resmi.</p>
+      </section>
+      <section class="kartu">
+        <h2>Aktual dan prediksi per m²</h2>
+        <table>
+          <tr><th>Tahun</th><th>Aktual (rata-rata)</th><th>Prediksi</th></tr>
+          <tr v-for="r in hasil.riwayat" :key="r.tahun">
+            <td>{{ r.tahun }}</td>
+            <td>{{ r.aktual === null ? '–' : rupiah(r.aktual) }}</td>
+            <td>{{ rupiah(r.prediksi) }}</td>
+          </tr>
+        </table>
+      </section>
+    </template>
+
+    <section class="kartu" v-if="metrik">
+      <b>Performa model (data uji 2024–2025):</b>
+      MAE {{ metrik.MAE.toFixed(2) }} juta · RMSE {{ metrik.RMSE.toFixed(2) }} juta · R² {{ metrik.R2.toFixed(4) }}
+    </section>
+  </main>
+</div>
+<script src="/static/vue.global.prod.js"></script>
+<script>
+Vue.createApp({
+  data: () => ({ wilayah: [], metrik: null, hasil: null, error: '', memuat: false,
+                 form: { wilayah: '', tahun: 2026, luas: 100 } }),
+  async mounted() {
+    const info = await (await fetch('/api/info')).json();
+    this.wilayah = info.wilayah;
+    this.metrik = info.metrik;
+    this.form.wilayah = info.wilayah[0];
+  },
+  methods: {
+    rupiah: n => 'Rp ' + Math.round(n).toLocaleString('id-ID'),
+    async hitung() {
+      this.memuat = true; this.error = ''; this.hasil = null;
+      try {
+        const res = await fetch('/api/prediksi', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.form) });
+        const isi = await res.json();
+        if (res.ok) this.hasil = isi; else this.error = isi.error;
+      } catch { this.error = 'Server tidak dapat dihubungi.'; }
+      this.memuat = false;
+    }
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
