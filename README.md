@@ -119,4 +119,4 @@ Hasil prediksi hanya referensi awal, bukan penilaian resmi. Prediksi di luar per
 ---
 ## 👨‍💻 Pembuat
 
-**Rizky Akbar Maulana** · Kelas R7U · Tugas Besar Machine Learning
+**Rizky Akbar Maulana** · Kelas R7U · 202343501647 · Tugas Besar Machine Learning
